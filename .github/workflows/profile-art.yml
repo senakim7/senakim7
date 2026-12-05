@@ -1,0 +1,51 @@
+# Draws the neon contribution "grass" for the profile README:
+#   - github-snake-neon.svg : a snake that eats the contribution grid
+#   - profile-3d-neon.svg   : an isometric 3D contribution city with radar and language charts
+# Both files are pushed to the `output` branch, which README.md reads from.
+name: Profile art
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "0 15 * * *" # every day at 00:00 KST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-art
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Draw contribution snake
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            dist/github-snake-neon.svg?color_snake=#a374ff&color_dots=#161d33,#1f3d66,#2b78a8,#45c0de,#9ff6ff
+
+      - name: Draw 3D contribution city
+        uses: yoshi389111/github-profile-3d-contrib@latest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          USERNAME: ${{ github.repository_owner }}
+          SETTING_JSON: .github/profile-3d-neon.json
+
+      - name: Collect images
+        run: cp profile-3d-contrib/*.svg dist/
+
+      - name: Publish to the output branch
+        uses: crazy-max/ghaction-github-pages@v4
+        with:
+          target_branch: output
+          build_dir: dist
+          commit_message: "chore: refresh profile art"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
